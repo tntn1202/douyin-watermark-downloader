@@ -1,0 +1,30 @@
+name: Sync from upstream
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copy upstream content
+        run: |
+          git clone --depth 1 --branch main https://github.com/jckucom/douyin-watermark-downloader.git /tmp/up
+          rsync -a --delete --exclude '.git' --exclude '.github/workflows/sync-mirror.yml' /tmp/up/ ./
+          git config user.name "mirror-sync"
+          git config user.email "actions@github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes from upstream."
+          else
+            git commit -m "自动同步主仓 jckucom/douyin-watermark-downloader"
+            git push
+          fi
